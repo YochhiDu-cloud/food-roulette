@@ -36,14 +36,33 @@ input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4
 #result p{color:#555;font-size:14px;margin-bottom:16px}
 #result a{display:block;text-decoration:none;margin-bottom:6px}
 #result .ghost{color:#1d1b2e;border-color:#ccc;margin:0}
+#ctx{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#ctxText{font-size:15px;font-weight:700}
+select{background:#1d1b2e;color:#fff;border:1px solid #4b4770;border-radius:8px;padding:6px;font-size:12px}
+.q{display:flex;align-items:center;gap:6px;margin-top:8px}
+.q span{flex:1;font-size:14px}
+.q button{padding:7px 12px;border:1px solid #4b4770;border-radius:99px;background:none;color:#fff;font-size:13px}
+.q button.on{background:#06d6a0;border-color:#06d6a0;color:#1d1b2e;font-weight:700}
+#why{list-style:none;font-size:13px;margin-top:12px}
+#why li{display:flex;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid #3a365a}
+#why b{color:#ffb703;white-space:nowrap}
+#why small{display:block;color:#a9a5c7}
 #credit{font-size:11px;color:#8b87ab;text-align:center;margin-top:14px}
 </style>
 </head>
 <body>
 <h1>🍜 今天吃什麼</h1>
-<div class="sub">抽一種料理，直接用 Google Maps 找附近營業中的店</div>
+<div class="sub">看天氣、時段和你最近吃過什麼，幫你決定現在吃什麼</div>
 
 <section id="setup">
+  <div class="card" id="ctx">
+    <span id="ctxText">讀取天氣中…</span>
+    <select id="scene">
+      <option value="live">實際情況</option>
+      <option value="rain">模擬：雨天晚餐</option>
+      <option value="hot">模擬：炎熱中午</option>
+    </select>
+  </div>
   <div class="card">
     <label>想放入轉盤的料理（點擊開關）</label>
     <div class="mini-row">
@@ -68,6 +87,13 @@ input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4
     <label class="check"><input type="checkbox" id="highrate">優先找高評價（加上「推薦」）</label>
   </div>
 
+  <div class="card">
+    <label>三題心情快問（再點一次可取消）</label>
+    <div class="q" data-q="rush"><span>⏱️ 趕時間嗎？</span><button data-a="y">很趕</button><button data-a="n">不趕</button></div>
+    <div class="q" data-q="feel"><span>🌡️ 想吃什麼感覺？</span><button data-a="y">熱呼呼</button><button data-a="n">清爽</button></div>
+    <div class="q" data-q="budget"><span>💰 想省錢嗎？</span><button data-a="y">省一點</button><button data-a="n">吃好點</button></div>
+  </div>
+
   <button class="main" id="go">🎡 產生轉盤</button>
 </section>
 
@@ -79,6 +105,7 @@ input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4
     <button class="ghost" id="reshuffle">換一批</button>
     <button class="ghost" id="back">改條件</button>
   </div>
+  <ul id="why"></ul>
 </section>
 
 <div id="msg" role="status"></div>
@@ -88,6 +115,7 @@ input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4
   <p id="info"></p>
   <a class="main" id="nav" target="_blank" rel="noopener">🗺️ 開啟 Google Maps 找附近店家</a>
   <div class="row">
+    <button class="ghost" id="ate">✅ 就吃這個（記錄）</button>
     <button class="ghost" id="ban">不想吃，移除</button>
     <button class="ghost" id="close">關閉</button>
   </div>
@@ -183,6 +211,80 @@ function tryLocate() {
 }
 tryLocate();
 
+// ---- 情境加權：規則是自己訂的，可直接改這裡 ----
+let weather = null;
+const loadLog = () => { try { return JSON.parse(localStorage.eatLog || '[]'); } catch { return []; } };
+const saveLog = a => { try { localStorage.eatLog = JSON.stringify(a.slice(-100)); } catch {} };
+
+function context() {
+  const scene = $('scene').value;
+  if (scene === 'rain') return { temp: 18, rain: true, hour: 18 };
+  if (scene === 'hot') return { temp: 33, rain: false, hour: 12 };
+  return { ...weather, hour: new Date().getHours() };
+}
+
+// 心情快問：[題目, 答案, 料理, 倍數, 原因]
+const MOOD = [
+  ['rush','y', /便當|滷肉飯|水餃|漢堡/, 1.8, '趕時間，出餐快'],
+  ['rush','y', /火鍋|鐵板燒/, .4, '趕時間，太花時間'],
+  ['rush','n', /火鍋|鐵板燒|早午餐/, 1.5, '有空慢慢吃'],
+  ['feel','y', /火鍋|牛肉麵|拉麵/, 1.8, '想吃熱呼呼'],
+  ['feel','n', /壽司|早午餐|素食|泰式/, 1.8, '想吃清爽'],
+  ['feel','n', /火鍋/, .5, '火鍋不夠清爽'],
+  ['budget','y', /滷肉飯|便當|水餃/, 1.8, '想省錢'],
+  ['budget','y', /鐵板燒|火鍋|壽司/, .6, '想省錢，價位偏高'],
+  ['budget','n', /鐵板燒|火鍋|壽司|韓式/, 1.5, '今天吃好一點']
+];
+const answer = q => document.querySelector(`.q[data-q="${q}"] .on`)?.dataset.a;
+document.querySelectorAll('.q').forEach(row => row.onclick = e => {
+  if (!e.target.dataset.a) return;
+  const was = e.target.classList.contains('on');
+  row.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  if (!was) e.target.classList.add('on');
+});
+
+function weigh(item) {
+  const c = context(), why = [];
+  let w = 1;
+  const add = (re, m, text) => { if (re.test(item)) { w *= m; why.push(text); } };
+  if (c.rain) add(/火鍋|牛肉麵|拉麵/, 2, '下雨想喝熱湯');
+  else if (c.temp < 20) add(/火鍋|牛肉麵|拉麵/, 1.5, '天冷想吃熱的');
+  if (c.temp >= 28) { add(/火鍋/, .5, '天氣太熱'); add(/壽司|早午餐|咖啡廳/, 1.8, '天熱吃清爽點'); }
+  if (c.hour < 11) add(/早午餐/, 3, '早餐時段');
+  else if (c.hour < 14) add(/便當|滷肉飯|水餃/, 1.5, '午餐要快');
+  else if (c.hour < 17) add(/咖啡廳/, 2, '下午茶時間');
+  else if (c.hour < 21) add(/火鍋|鐵板燒/, 1.3, '晚餐吃豐盛點');
+  for (const [q, a, re, m, text] of MOOD) if (answer(q) === a) add(re, m, text);
+  const last = loadLog().filter(e => e.item === item).pop();
+  if (last) {
+    const days = Math.round((new Date().setHours(0,0,0,0) - new Date(last.time).setHours(0,0,0,0)) / 864e5);
+    if (days <= 1) { w *= .3; why.push(days ? '昨天吃過' : '今天吃過'); }
+    else if (days <= 3) { w *= .6; why.push(days + ' 天前吃過'); }
+  }
+  return { w, why };
+}
+
+function showContext() {
+  const c = context();
+  const meal = c.hour < 11 ? '早餐' : c.hour < 14 ? '午餐' : c.hour < 17 ? '下午' : c.hour < 21 ? '晚餐' : '宵夜';
+  $('ctxText').textContent = c.temp === undefined ? `天氣未知・${meal}時段`
+    : `${c.rain ? '🌧️ 下雨' : c.temp >= 28 ? '☀️ 炎熱' : '⛅ 無雨'} ${Math.round(c.temp)}°C・${meal}`;
+}
+
+async function loadWeather() {
+  const p = here || { lat: 25.04, lng: 121.53 };   // 沒有定位時用台北
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current=temperature_2m,precipitation`);
+    const c = (await r.json()).current;
+    weather = { temp: c.temperature_2m, rain: c.precipitation > 0 };
+  } catch {}
+  showContext();
+  if (!$('play').hidden && !spinning) draw();
+}
+$('scene').onchange = showContext;
+showContext();
+loadWeather();
+
 function draw() {
   wheel?.remove();
   wheel = new spinWheel.Wheel($('wheel'), {
@@ -190,6 +292,7 @@ function draw() {
       const shortName = p.split(' ')[0];
       return {
         label: shortName.length > 7 ? shortName.slice(0, 6) + '…' : shortName,
+        weight: weigh(p).w,
         backgroundColor: COLORS[(i === picks.length - 1 && i % COLORS.length === 0) ? 2 : i % COLORS.length]
       };
     }),
@@ -201,6 +304,15 @@ function draw() {
   });
   $('count').textContent = `已選 ${all.length} 種料理，轉盤上有 ${picks.length} 種`;
   $('reshuffle').hidden = all.length <= MAX;
+  const rows = picks.map(p => ({ p, ...weigh(p) }));
+  const total = rows.reduce((n, r) => n + r.w, 0);
+  $('why').replaceChildren(...rows.filter(r => r.why.length).sort((a, b) => b.w - a.w).map(r => {
+    const li = document.createElement('li'), left = document.createElement('span'), note = document.createElement('small'), pct = document.createElement('b');
+    left.textContent = r.p.split(' ')[0];
+    note.textContent = r.why.join('、');
+    pct.textContent = `${r.w > 1 ? '▲' : r.w < 1 ? '▼' : ''} ${(r.w / total * 100).toFixed(1)}%`;
+    left.append(note); li.append(left, pct); return li;
+  }));
 }
 
 function finish() {
@@ -246,13 +358,23 @@ $('go').onclick = () => {
 $('spin').onclick = () => {
   if (spinning || !picks.length) return;
   try { zzfxX.resume(); } catch {}
-  const i = rand(picks.length);
+  // 依權重抽籤，格子大小就是中獎機率
+  const weights = picks.map(p => weigh(p).w);
+  let t = rand(1e6) / 1e6 * weights.reduce((a, b) => a + b, 0), i = 0;
+  while (i < picks.length - 1 && (t -= weights[i]) >= 0) i++;
   winner = picks[i];
   spinning = true;
   $('spin').disabled = true;
   $('result').hidden = true;
   say('');
   wheel.spinToItem(i, 4500, false, 6, 1, t => 1 - (1 - t) ** 4);
+};
+
+$('ate').onclick = () => {
+  saveLog([...loadLog(), { item: winner, time: Date.now() }]);
+  $('result').hidden = true;
+  draw();
+  say('已記錄，之後幾天它的機率會降低');
 };
 
 $('close').onclick = () => $('result').hidden = true;
