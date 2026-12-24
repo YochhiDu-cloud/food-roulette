@@ -36,7 +36,7 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
 #result h2{font-size:24px;margin-bottom:6px}
 #result p{color:#555;font-size:14px;margin-bottom:14px}
 #result a{display:block;text-decoration:none;margin-bottom:4px}
-#result .ghost{color:#1d1b2e;border-color:#ccc}
+#result .ghost{color:#1d1b2e;border-color:#ccc;margin:0}
 #credit{font-size:11px;color:#8b87ab;text-align:center;margin-top:14px}
 </style>
 </head>
@@ -95,7 +95,7 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
   <h2 id="name"></h2>
   <p id="info"></p>
   <a class="main" id="nav" target="_blank" rel="noopener">🧭 帶我去</a>
-  <div class="row"><button class="ghost" id="ban">不想吃，移除</button><button class="ghost" id="close">關閉</button></div>
+  <div class="row"><a class="ghost" id="look" target="_blank" rel="noopener">🔍 用店名查</a><button class="ghost" id="ban">不想吃，移除</button><button class="ghost" id="close">關閉</button></div>
 </div>
 <div id="credit"></div>
 
@@ -1155,7 +1155,7 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff5a5f','#ffb703','#06d6a0','#4cc9f0','#b388ff','#ff8fab'];
 const MAX = 12;               // 轉盤最多幾格
-let all = [], picks = [], wheel, winner, spinning = false;
+let all = [], picks = [], wheel, winner, here, spinning = false;
 
 const store = { get(){ try{return localStorage.gkey||''}catch{return ''} }, set(v){ try{localStorage.gkey=v}catch{} } };
 $('key').value = store.get();
@@ -1281,7 +1281,10 @@ function finish(){
   $('info').textContent = [`直線距離 ${winner.dist} 公尺`, winner.price ? '$'.repeat(winner.price) : '價位不明',
     winner.rating && '★ '+winner.rating,
     winner.open === true ? '營業中' : '營業時間不明'].filter(Boolean).join('　·　');
-  $('nav').href = winner.url || `https://www.google.com/maps/dir/?api=1&destination=${winner.lat},${winner.lng}`;
+  // 步行路線，起點用本次定位的位置
+  $('nav').href = `https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${winner.lat},${winner.lng}&travelmode=walking`;
+  // 用店名在該店座標附近搜尋，確認是不是同一家
+  $('look').href = winner.url || `https://www.google.com/maps/search/${encodeURIComponent(winner.name)}/@${winner.lat},${winner.lng},18z`;
   $('result').hidden = false;
   confetti({particleCount:160, spread:80, origin:{y:.5}});
   sound(1,0,523,.02,.3,.4,1,1.5,0,0,262,.08);
@@ -1317,6 +1320,7 @@ async function search(demo){
     }
     list = filterList(list).map(p => ({...p, dist:meters(pos,p)})).filter(p => demo || p.dist <= radius);
     if (!list.length) throw Error('附近沒有符合的店，試著放大半徑或放寬條件');
+    here = pos;
     show(list);
   } catch (e) { say(e.message === 'Failed to fetch' ? '網路連線失敗，請再試一次' : e.message); }
   $('go').disabled = false;
