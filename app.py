@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 import streamlit as st
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from streamlit_js_eval import get_geolocation, streamlit_js_eval
 
 TZ = ZoneInfo("Asia/Taipei")
@@ -109,17 +109,28 @@ def draw_wheel(items, weights, size=600):
         x = c + 0.64 * c * math.cos(math.radians(angle))
         y = c + 0.64 * c * math.sin(math.radians(angle))
         img.alpha_composite(box, (int(x - box.width / 2), int(y - box.height / 2)))
+    d.ellipse([3, 3, size - 3, size - 3], outline="#2a2742", width=22)
+    for k in range(24):
+        t = math.radians(k * 15)
+        x, y = c + (c - 14) * math.cos(t), c + (c - 14) * math.sin(t)
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill="#fff3b0" if k % 2 else "white")
+    d.ellipse([c - 46, c - 46, c + 46, c + 46], fill="#2a2742", outline="white", width=6)
+    d.text((c, c), "GO", font=load_font(32), fill="white", anchor="mm")
     return img, spans
 
 
 def frame(wheel, rotation):
-    """順時針轉 rotation 度，再畫上固定不動的指針。"""
-    bg = Image.new("RGB", wheel.size, "#1d1b2e")
+    """順時針轉 rotation 度，加上陰影和固定不動的指針。"""
+    w = wheel.width
+    bg = Image.new("RGB", (w + 40, w + 40), "white")
+    shadow = Image.new("L", bg.size, 0)
+    ImageDraw.Draw(shadow).ellipse([20, 32, w + 20, w + 32], fill=70)
+    bg.paste((60, 50, 90), (0, 0), shadow.filter(ImageFilter.GaussianBlur(10)))
     r = wheel.rotate(-rotation, resample=Image.BICUBIC)
-    bg.paste(r, (0, 0), r)
-    c = wheel.width // 2
-    ImageDraw.Draw(bg).polygon([(c - 22, 0), (c + 22, 0), (c, 44)], fill="white", outline="#1d1b2e")
-    return bg.resize((420, 420), Image.LANCZOS)
+    bg.paste(r, (20, 20), r)
+    c = bg.width // 2
+    ImageDraw.Draw(bg).polygon([(c - 28, 4), (c + 28, 4), (c, 66)], fill="#ff5a5f", outline="white", width=5)
+    return bg.resize((460, 460), Image.LANCZOS)
 
 
 def spin_gif(wheel, target, n=60):
@@ -143,6 +154,15 @@ def show(data, kind):
 
 # ---------- 畫面 ----------
 st.set_page_config(page_title="今天吃什麼", page_icon="🍜")
+st.markdown("""<style>
+[class*="st-key-card"]{border-radius:20px!important;box-shadow:0 4px 18px #0000000f;background:#fff}
+.stButton button,.stLinkButton a{border-radius:99px}
+button[data-testid="stBaseButton-primary"]{min-height:60px}
+button[data-testid="stBaseButton-primary"] p{font-size:1.3rem;font-weight:700}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:15px;opacity:0;animation:fall 2.8s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translateY(105vh) rotate(720deg)}}
+</style>""", unsafe_allow_html=True)
 st.title("🍜 今天吃什麼")
 ss = st.session_state
 
@@ -201,19 +221,21 @@ def clear_custom():
     ss.picked = [i for i in ss.picked if i in CUISINES]
 
 
-items = st.multiselect("放進轉盤的料理", CUISINES + custom, key="picked")
-st.text_input("自訂選項（例：鹽酥雞、學餐）", key="new_food", max_chars=6)
-st.button("＋ 加入轉盤", on_click=add_custom, use_container_width=True)
+food_card = st.container(border=True, key="card_food")
+items = food_card.pills("放進轉盤的料理（點一下開關）", CUISINES + custom, selection_mode="multi", key="picked")
+food_card.text_input("自訂選項（例：鹽酥雞、學餐）", key="new_food", max_chars=6)
+food_card.button("＋ 加入轉盤", on_click=add_custom, use_container_width=True)
 if custom:
-    st.button("清除自訂選項", on_click=clear_custom)
+    food_card.button("清除自訂選項", on_click=clear_custom)
 if "custom" in ss:
     text = json.dumps(json.dumps(ss.custom, ensure_ascii=False), ensure_ascii=False)
     streamlit_js_eval(js_expressions=f"localStorage.setItem('customFood', {text})", key=f"savec{'|'.join(ss.custom)}")
-answers = {
-    "rush": st.radio("⏱️ 趕時間嗎？", ["隨便", "很趕", "不趕"], horizontal=True),
-    "feel": st.radio("🌡️ 想吃什麼感覺？", ["隨便", "熱呼呼", "清爽"], horizontal=True),
-    "budget": st.radio("💰 想省錢嗎？", ["隨便", "省一點", "吃好點"], horizontal=True),
-}
+with st.container(border=True, key="card_mood"):
+    answers = {
+        "rush": st.radio("⏱️ 趕時間嗎？", ["隨便", "很趕", "不趕"], horizontal=True),
+        "feel": st.radio("🌡️ 想吃什麼感覺？", ["隨便", "熱呼呼", "清爽"], horizontal=True),
+        "budget": st.radio("💰 想省錢嗎？", ["隨便", "省一點", "吃好點"], horizontal=True),
+    }
 if len(items) < 2:
     st.warning("請至少選 2 種料理")
     st.stop()
@@ -242,6 +264,10 @@ else:
         with st.spinner("轉動中…"):
             time.sleep(4.5)
         res["new"] = False
+        bits = "".join(
+            f'<i style="left:{random.random() * 100:.0f}%;background:{random.choice(COLORS)};'
+            f'animation-delay:{random.random():.2f}s"></i>' for _ in range(80))
+        st.markdown(f'<div class="confetti">{bits}</div>', unsafe_allow_html=True)
     st.success(f"今天就吃：{res['name']}！")
     query = quote(f"{res['name']} 營業中")
     st.link_button("🗺️ 用 Google Maps 找附近店家",
