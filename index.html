@@ -13,14 +13,18 @@ h1{font-size:26px;text-align:center}
 .card{background:#2a2742;border-radius:18px;padding:16px;margin-bottom:12px}
 label{display:block;font-size:14px;color:#c9c6e0;margin-bottom:8px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chips button{flex:1;min-width:64px;padding:10px 4px;border:1px solid #4b4770;border-radius:99px;background:none;color:#fff;font-size:14px}
+.chips button{flex:1 1 auto;min-width:72px;padding:9px 10px;border:1px solid #4b4770;border-radius:99px;background:none;color:#fff;font-size:14px;cursor:pointer;transition:.15s}
 .chips button.on{background:#ffb703;border-color:#ffb703;color:#1d1b2e;font-weight:700}
 input[type=range]{width:100%;accent-color:#ffb703}
-.main{width:100%;padding:16px;border:0;border-radius:16px;background:#ff5a5f;color:#fff;font-size:18px;font-weight:700}
-.main:disabled{opacity:.5}
-.chips button.no{border-color:#ff5a5f;color:#ff8a8e;text-decoration:line-through}
-.ghost{background:none;border:1px solid #4b4770;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}
-summary{font-size:14px;color:#c9c6e0}
+input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #4b4770;background:#1d1b2e;color:#fff;font-size:15px}
+.add-row{display:flex;gap:8px;margin-top:10px}
+.main{width:100%;padding:16px;border:0;border-radius:16px;background:#ff5a5f;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.main:disabled{opacity:.5;cursor:not-allowed}
+.check{display:flex;gap:10px;align-items:center;margin:4px 0;color:#fff;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:#ffb703}
+.ghost{background:none;border:1px solid #4b4770;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+.mini-row{display:flex;gap:6px;margin-bottom:10px}
+.mini-row button{padding:5px 10px;font-size:12px;border-radius:8px;border:1px solid #4b4770;background:#1d1b2e;color:#c9c6e0;cursor:pointer}
 #msg{text-align:center;font-size:14px;color:#ffd166;min-height:20px;margin:10px 0}
 [hidden]{display:none!important}
 .stage{position:relative;width:100%;aspect-ratio:1;margin:8px 0 14px}
@@ -28,34 +32,43 @@ summary{font-size:14px;color:#c9c6e0}
 .pin{position:absolute;top:-4px;left:50%;transform:translateX(-50%);border:16px solid transparent;border-top:30px solid #fff;z-index:2;filter:drop-shadow(0 3px 3px #0008)}
 .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
 #result{position:fixed;inset:auto 0 0 0;max-width:460px;margin:auto;background:#fff;color:#1d1b2e;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px #000a;z-index:5;text-align:center}
-#result h2{font-size:24px;margin-bottom:6px}
-#result p{color:#555;font-size:14px;margin-bottom:14px}
-#result a{display:block;text-decoration:none;margin-bottom:4px}
+#result h2{font-size:26px;margin-bottom:6px}
+#result p{color:#555;font-size:14px;margin-bottom:16px}
+#result a{display:block;text-decoration:none;margin-bottom:6px}
 #result .ghost{color:#1d1b2e;border-color:#ccc;margin:0}
 #credit{font-size:11px;color:#8b87ab;text-align:center;margin-top:14px}
 </style>
 </head>
 <body>
 <h1>🍜 今天吃什麼</h1>
-<div class="sub">讓轉盤幫你決定</div>
+<div class="sub">抽一種料理，直接用 Google Maps 找附近營業中的店</div>
 
 <section id="setup">
   <div class="card">
-    <label>搜尋半徑：<b id="rv">500</b> 公尺</label>
-    <input id="radius" type="range" min="100" max="3000" step="100" value="500">
-  </div>
-  <div class="card">
-    <label>類型</label>
-    <div class="chips" id="type">
-      <button data-v="restaurant" class="on">餐廳</button><button data-v="fast_food" class="on">速食小吃</button><button data-v="cafe">咖啡廳</button>
+    <label>想放入轉盤的料理（點擊開關）</label>
+    <div class="mini-row">
+      <button id="selAll">全選</button>
+      <button id="selRand">隨機挑 8 種</button>
+      <button id="selNone">清空</button>
+    </div>
+    <div class="chips" id="cuisine"></div>
+    <div class="add-row">
+      <input id="custom" type="text" placeholder="自訂選項（例：泰式、鹽酥雞）" maxlength="12">
+      <button class="ghost" id="addBtn">＋ 加入</button>
     </div>
   </div>
+
   <div class="card">
-    <label>料理（點一下＝想吃，兩下＝不要，三下＝取消）</label>
-    <div class="chips" id="cuisine"></div>
+    <label>地圖搜尋範圍：<b id="rv">步行範圍（約 500 公尺）</b></label>
+    <input id="range" type="range" min="1" max="3" step="1" value="1">
   </div>
-  <button class="main" id="go">📍 定位並搜尋</button>
-  <div class="row"><button class="ghost" id="demo">用範例資料試玩</button></div>
+
+  <div class="card">
+    <label class="check"><input type="checkbox" id="opennow" checked>搜尋時加上「營業中」</label>
+    <label class="check"><input type="checkbox" id="highrate">優先找高評價（加上「推薦」）</label>
+  </div>
+
+  <button class="main" id="go">🎡 產生轉盤</button>
 </section>
 
 <section id="play" hidden>
@@ -66,1232 +79,197 @@ summary{font-size:14px;color:#c9c6e0}
     <button class="ghost" id="reshuffle">換一批</button>
     <button class="ghost" id="back">改條件</button>
   </div>
-  <details class="card" style="margin-top:12px">
-    <summary id="allsum">全部店家</summary>
-    <ol id="alllist" style="margin:10px 0 0 24px;font-size:14px;line-height:1.9"></ol>
-  </details>
 </section>
 
 <div id="msg" role="status"></div>
+
 <div id="result" hidden>
   <h2 id="name"></h2>
   <p id="info"></p>
-  <a class="main" id="nav" target="_blank" rel="noopener">🧭 帶我去</a>
-  <div class="row"><a class="ghost" id="apple" target="_blank" rel="noopener">🍎 Apple 地圖</a></div>
-  <div class="row"><a class="ghost" id="look" target="_blank" rel="noopener">🔍 用店名查</a><button class="ghost" id="ban">不想吃，移除</button><button class="ghost" id="close">關閉</button></div>
+  <a class="main" id="nav" target="_blank" rel="noopener">🗺️ 開啟 Google Maps 找附近店家</a>
+  <div class="row">
+    <button class="ghost" id="ban">不想吃，移除</button>
+    <button class="ghost" id="close">關閉</button>
+  </div>
 </div>
-<div id="credit"></div>
+
+<div id="credit">結果將直接開啟 Google Maps，顯示當下最新營業資訊</div>
 
 <script src="https://cdn.jsdelivr.net/npm/spin-wheel@5.0.2/dist/spin-wheel-iife.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/zzfx@1.4.0/ZzFXMicro.min.js"></script>
 <script>
-/* SunCalc 2.1.4 (c) Volodymyr Agafonkin, BSD-2-Clause；直接內嵌，給 opening_hours 使用 */
-(function(global, factory) {
-	typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.SunCalc = {}));
-})(this, function(exports) {
-	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-	// index.js
-	const { PI, sin, cos, tan, asin, atan2: atan, acos, sqrt, abs, round, floor } = Math;
-	const rad = PI / 180;
-	const dayMs = 864e5;
-	const J1970 = 2440588;
-	const J2000 = 2451545;
-	const earthRadius = 6378.14;
-	function fromJulian(j) {
-		return /* @__PURE__ */ new Date((j + .5 - J1970) * dayMs);
-	}
-	function toDays(date) {
-		return date.valueOf() / dayMs - .5 + J1970 - J2000;
-	}
-	function deltaT(d) {
-		const y = 2e3 + d / 365.2425;
-		let t;
-		if (y < 1920) {
-			t = y - 1900;
-			return -2.79 + t * (1.494119 + t * (-.0598939 + t * (.0061966 - t * 197e-6)));
-		}
-		if (y < 1941) {
-			t = y - 1920;
-			return 21.2 + t * (.84493 + t * (-.0761 + t * .0020936));
-		}
-		if (y < 1961) {
-			t = y - 1950;
-			return 29.07 + t * (.407 + t * (-1 / 233 + t / 2547));
-		}
-		if (y < 1986) {
-			t = y - 1975;
-			return 45.45 + t * (1.067 + t * (-1 / 260 - t / 718));
-		}
-		if (y < 2005) {
-			t = y - 2e3;
-			return 63.86 + t * (.3345 + t * (-.060374 + t * (.0017275 + t * (651814e-9 + t * 2373599e-11))));
-		}
-		if (y < 2050) {
-			t = y - 2e3;
-			return 62.92 + t * (.32217 + t * .005589);
-		}
-		t = (y - 1820) / 100;
-		return -20 + 32 * t * t - .5628 * (2150 - y);
-	}
-	function toDaysTT(d) {
-		return d + deltaT(d) / 86400;
-	}
-	function azimuth(H, phi, dec) {
-		return (atan(sin(H), cos(H) * sin(phi) - tan(dec) * cos(phi)) / rad + 540) % 360;
-	}
-	function altitude(H, phi, dec) {
-		return asin(sin(phi) * sin(dec) + cos(phi) * cos(dec) * cos(H));
-	}
-	function siderealTime(d, lw) {
-		return rad * (280.46061837 + 360.98564736629 * d) - lw;
-	}
-	function astroRefraction(h) {
-		if (h < 0) h = 0;
-		return 2967e-7 / tan(h + .00312536 / (h + .08901179));
-	}
-	function sunCoords(d) {
-		const t = d / 36525;
-		const L0 = rad * (280.46646 + t * (36000.76983 + t * 3032e-7));
-		const M = rad * (357.52911 + t * (35999.05029 - t * 1537e-7));
-		const sinM = sin(M);
-		const cosM = cos(M);
-		const C = rad * ((1.914602 - t * (.004817 + t * 14e-6)) * sinM + (.019993 - 101e-6 * t) * 2 * sinM * cosM + 289e-6 * sinM * (3 - 4 * sinM * sinM));
-		const Om = rad * (125.04 - 1934.136 * t);
-		const L = L0 + C - rad * (.00569 + .00478 * sin(Om));
-		const e = rad * (23.439291 - t * (.0130042 + t * (16e-8 - t * 504e-9))) + rad * .00256 * cos(Om);
-		return {
-			ra: atan(cos(e) * sin(L), cos(L)),
-			dec: asin(sin(e) * sin(L)),
-			lon: L
-		};
-	}
-	function getPosition(date, lat, lng) {
-		const lw = rad * -lng;
-		const phi = rad * lat;
-		const d = toDays(date);
-		const c = sunCoords(toDaysTT(d));
-		const H = siderealTime(d, lw) - c.ra;
-		const h = altitude(H, phi, c.dec);
-		return {
-			azimuth: azimuth(H, phi, c.dec),
-			altitude: (h + astroRefraction(h)) / rad
-		};
-	}
-	const times = [
-		[
-			-.833,
-			"sunrise",
-			"sunset"
-		],
-		[
-			-.3,
-			"sunriseEnd",
-			"sunsetStart"
-		],
-		[
-			-6,
-			"dawn",
-			"dusk"
-		],
-		[
-			-12,
-			"nauticalDawn",
-			"nauticalDusk"
-		],
-		[
-			-18,
-			"nightEnd",
-			"night"
-		],
-		[
-			6,
-			"goldenHourEnd",
-			"goldenHour"
-		]
-	];
-	function addTime(angle, riseName, setName) {
-		times.push([
-			angle,
-			riseName,
-			setName
-		]);
-	}
-	const J0 = 9e-4;
-	function observerAngle(height) {
-		return -2.076 * sqrt(height) / 60;
-	}
-	function wrapPi(a) {
-		return a - 2 * PI * round(a / (2 * PI));
-	}
-	function solarTransit(dt, lw) {
-		for (let i = 0; i < 3; i++) {
-			const H = wrapPi(siderealTime(dt, lw) - sunCoords(toDaysTT(dt)).ra);
-			dt -= H / (2 * PI);
-		}
-		return dt;
-	}
-	function getSetJ(h0, a, b, sa, sb, dt, lw, phi, decT) {
-		const s0 = sin(h0);
-		const rising = sa < sb;
-		if (!((sa - s0) * (sb - s0) <= 0)) return NaN;
-		const cosH0 = (s0 - sin(phi) * sin(decT)) / (cos(phi) * cos(decT));
-		const H0 = cosH0 <= -1 ? PI : cosH0 >= 1 ? 0 : acos(cosH0);
-		let d = dt + (rising ? -H0 : H0) / (2 * PI);
-		let dx = b - a;
-		for (;;) {
-			const c = sunCoords(toDaysTT(d));
-			const H = siderealTime(d, lw) - c.ra;
-			const k = cos(phi) * cos(c.dec);
-			const f = sin(phi) * sin(c.dec) + k * cos(H) - s0;
-			if (f < 0 === rising) a = d;
-			else b = d;
-			const step = f / (2 * PI * k * sin(H));
-			if (d + step > a && d + step < b && abs(step) <= abs(dx) / 2) {
-				dx = step;
-				d += step;
-				if (abs(step) < 1e-5) return d;
-			} else {
-				dx = (b - a) / 2;
-				d = a + dx;
-				if (b - a < 1e-8) return d;
-			}
-		}
-	}
-	function civilMidnight(date, utcOffset) {
-		const offMs = utcOffset * 6e4;
-		return floor((date.valueOf() + offMs) / dayMs) * dayMs - offMs;
-	}
-	function solarDayTransit(date, lw, utcOffset) {
-		const anchor = utcOffset === void 0 ? date.valueOf() : civilMidnight(date, utcOffset) + dayMs / 2;
-		const lon = J0 + lw / (2 * PI);
-		return solarTransit(round(toDays(anchor) - lon) + lon, lw);
-	}
-	function getTimes(date, lat, lng, height = 0, utcOffset) {
-		const lw = rad * -lng;
-		const phi = rad * lat;
-		const dh = observerAngle(height);
-		const dt = solarDayTransit(date, lw, utcOffset);
-		const dec = sunCoords(toDaysTT(dt)).dec;
-		const sNoon = cos(phi - dec);
-		const sNadir1 = -cos(phi + sunCoords(toDaysTT(dt - .5)).dec);
-		const sNadir2 = -cos(phi + sunCoords(toDaysTT(dt + .5)).dec);
-		const start = utcOffset === void 0 ? dt - .5 : toDays(civilMidnight(date, utcOffset));
-		const end = start + 1;
-		const prev = start < dt - .5;
-		const next = end > dt + .5;
-		const dt2 = prev ? solarTransit(dt - 1, lw) : next ? solarTransit(dt + 1, lw) : dt;
-		const dec2 = dt2 === dt ? dec : sunCoords(toDaysTT(dt2)).dec;
-		const sNoon2 = cos(phi - dec2);
-		const result = {
-			solarNoon: fromJulian(dt + J2000),
-			nadir: fromJulian((next && dt2 - .5 < end ? dt2 : dt) - .5 + J2000)
-		};
-		for (const [angle, riseName, setName] of times) {
-			const h0 = (angle + dh) * rad;
-			let jrise = getSetJ(h0, dt - .5, dt, sNadir1, sNoon, dt, lw, phi, dec);
-			let jset = getSetJ(h0, dt, dt + .5, sNoon, sNadir2, dt, lw, phi, dec);
-			if (next && !(jrise >= start)) jrise = getSetJ(h0, dt + .5, dt2, sNadir2, sNoon2, dt2, lw, phi, dec2);
-			if (prev && !(jset < end)) jset = getSetJ(h0, dt2, dt - .5, sNoon2, sNadir1, dt2, lw, phi, dec2);
-			result[riseName] = jrise >= start && jrise < end ? fromJulian(jrise + J2000) : null;
-			result[setName] = jset >= start && jset < end ? fromJulian(jset + J2000) : null;
-		}
-		if (result.sunrise === null && result.sunset === null) {
-			const noonAlt = altitude(0, phi, dec);
-			const riseSetAlt = (times[0][0] + dh) * rad;
-			result.alwaysUp = noonAlt > riseSetAlt;
-			result.alwaysDown = noonAlt <= riseSetAlt;
-		}
-		return result;
-	}
-	function nutationObliquity(t) {
-		const om = rad * (125.04452 - 1934.136261 * t);
-		const ls = rad * (280.4665 + 36000.7698 * t);
-		const lm = rad * (218.3165 + 481267.8813 * t);
-		const dpsi = (-17.2 * sin(om) - 1.32 * sin(2 * ls) - .23 * sin(2 * lm) + .21 * sin(2 * om)) / 3600;
-		const deps = (9.2 * cos(om) + .57 * cos(2 * ls) + .1 * cos(2 * lm) - .09 * cos(2 * om)) / 3600;
-		const eps0 = 23.439291 - t * (.0130042 + t * (16e-8 - t * 504e-9));
-		return {
-			dpsi,
-			eps: rad * (eps0 + deps)
-		};
-	}
-	const moonLon = new Int32Array([
-		0,
-		0,
-		1,
-		0,
-		6288774,
-		-20905355,
-		2,
-		0,
-		-1,
-		0,
-		1274027,
-		-3699111,
-		2,
-		0,
-		0,
-		0,
-		658314,
-		-2955968,
-		0,
-		0,
-		2,
-		0,
-		213618,
-		-569925,
-		0,
-		1,
-		0,
-		0,
-		-185116,
-		48888,
-		0,
-		0,
-		0,
-		2,
-		-114332,
-		-3149,
-		2,
-		0,
-		-2,
-		0,
-		58793,
-		246158,
-		2,
-		-1,
-		-1,
-		0,
-		57066,
-		-152138,
-		2,
-		0,
-		1,
-		0,
-		53322,
-		-170733,
-		2,
-		-1,
-		0,
-		0,
-		45758,
-		-204586,
-		0,
-		1,
-		-1,
-		0,
-		-40923,
-		-129620,
-		1,
-		0,
-		0,
-		0,
-		-34720,
-		108743,
-		0,
-		1,
-		1,
-		0,
-		-30383,
-		104755,
-		2,
-		0,
-		0,
-		-2,
-		15327,
-		10321,
-		0,
-		0,
-		1,
-		2,
-		-12528,
-		0,
-		0,
-		0,
-		1,
-		-2,
-		10980,
-		79661,
-		4,
-		0,
-		-1,
-		0,
-		10675,
-		-34782,
-		0,
-		0,
-		3,
-		0,
-		10034,
-		-23210,
-		4,
-		0,
-		-2,
-		0,
-		8548,
-		-21636,
-		2,
-		1,
-		-1,
-		0,
-		-7888,
-		24208,
-		2,
-		1,
-		0,
-		0,
-		-6766,
-		30824,
-		1,
-		0,
-		-1,
-		0,
-		-5163,
-		-8379,
-		1,
-		1,
-		0,
-		0,
-		4987,
-		-16675,
-		2,
-		-1,
-		1,
-		0,
-		4036,
-		-12831,
-		2,
-		0,
-		2,
-		0,
-		3994,
-		-10445,
-		4,
-		0,
-		0,
-		0,
-		3861,
-		-11650,
-		2,
-		0,
-		-3,
-		0,
-		3665,
-		14403,
-		0,
-		1,
-		-2,
-		0,
-		-2689,
-		-7003,
-		2,
-		0,
-		-1,
-		2,
-		-2602,
-		0,
-		2,
-		-1,
-		-2,
-		0,
-		2390,
-		10056,
-		1,
-		0,
-		1,
-		0,
-		-2348,
-		6322,
-		2,
-		-2,
-		0,
-		0,
-		2236,
-		-9884,
-		0,
-		1,
-		2,
-		0,
-		-2120,
-		5751,
-		0,
-		2,
-		0,
-		0,
-		-2069,
-		0,
-		2,
-		-2,
-		-1,
-		0,
-		2048,
-		-4950,
-		2,
-		0,
-		1,
-		-2,
-		-1773,
-		4130,
-		2,
-		0,
-		0,
-		2,
-		-1595,
-		0,
-		4,
-		-1,
-		-1,
-		0,
-		1215,
-		-3958,
-		0,
-		0,
-		2,
-		2,
-		-1110,
-		0,
-		3,
-		0,
-		-1,
-		0,
-		-892,
-		3258,
-		2,
-		1,
-		1,
-		0,
-		-810,
-		2616,
-		4,
-		-1,
-		-2,
-		0,
-		759,
-		-1897,
-		0,
-		2,
-		-1,
-		0,
-		-713,
-		-2117,
-		2,
-		2,
-		-1,
-		0,
-		-700,
-		2354,
-		2,
-		1,
-		-2,
-		0,
-		691,
-		0,
-		2,
-		-1,
-		0,
-		-2,
-		596,
-		0,
-		4,
-		0,
-		1,
-		0,
-		549,
-		-1423,
-		0,
-		0,
-		4,
-		0,
-		537,
-		-1117,
-		4,
-		-1,
-		0,
-		0,
-		520,
-		-1571,
-		1,
-		0,
-		-2,
-		0,
-		-487,
-		-1739,
-		2,
-		1,
-		0,
-		-2,
-		-399,
-		0,
-		0,
-		0,
-		2,
-		-2,
-		-381,
-		-4421,
-		1,
-		1,
-		1,
-		0,
-		351,
-		0,
-		3,
-		0,
-		-2,
-		0,
-		-340,
-		0,
-		4,
-		0,
-		-3,
-		0,
-		330,
-		0,
-		2,
-		-1,
-		2,
-		0,
-		327,
-		0,
-		0,
-		2,
-		1,
-		0,
-		-323,
-		1165,
-		1,
-		1,
-		-1,
-		0,
-		299,
-		0,
-		2,
-		0,
-		3,
-		0,
-		294,
-		0,
-		2,
-		0,
-		-1,
-		-2,
-		0,
-		8752
-	]);
-	const moonLat = new Int32Array([
-		0,
-		0,
-		0,
-		1,
-		5128122,
-		0,
-		0,
-		1,
-		1,
-		280602,
-		0,
-		0,
-		1,
-		-1,
-		277693,
-		2,
-		0,
-		0,
-		-1,
-		173237,
-		2,
-		0,
-		-1,
-		1,
-		55413,
-		2,
-		0,
-		-1,
-		-1,
-		46271,
-		2,
-		0,
-		0,
-		1,
-		32573,
-		0,
-		0,
-		2,
-		1,
-		17198,
-		2,
-		0,
-		1,
-		-1,
-		9266,
-		0,
-		0,
-		2,
-		-1,
-		8822,
-		2,
-		-1,
-		0,
-		-1,
-		8216,
-		2,
-		0,
-		-2,
-		-1,
-		4324,
-		2,
-		0,
-		1,
-		1,
-		4200,
-		2,
-		1,
-		0,
-		-1,
-		-3359,
-		2,
-		-1,
-		-1,
-		1,
-		2463,
-		2,
-		-1,
-		0,
-		1,
-		2211,
-		2,
-		-1,
-		-1,
-		-1,
-		2065,
-		0,
-		1,
-		-1,
-		-1,
-		-1870,
-		4,
-		0,
-		-1,
-		-1,
-		1828,
-		0,
-		1,
-		0,
-		1,
-		-1794,
-		0,
-		0,
-		0,
-		3,
-		-1749,
-		0,
-		1,
-		-1,
-		1,
-		-1565,
-		1,
-		0,
-		0,
-		1,
-		-1491,
-		0,
-		1,
-		1,
-		1,
-		-1475,
-		0,
-		1,
-		1,
-		-1,
-		-1410,
-		0,
-		1,
-		0,
-		-1,
-		-1344,
-		1,
-		0,
-		0,
-		-1,
-		-1335,
-		0,
-		0,
-		3,
-		1,
-		1107,
-		4,
-		0,
-		0,
-		-1,
-		1021,
-		4,
-		0,
-		-1,
-		1,
-		833,
-		0,
-		0,
-		1,
-		-3,
-		777,
-		4,
-		0,
-		-2,
-		1,
-		671,
-		2,
-		0,
-		0,
-		-3,
-		607,
-		2,
-		0,
-		2,
-		-1,
-		596,
-		2,
-		-1,
-		1,
-		-1,
-		491,
-		2,
-		0,
-		-2,
-		1,
-		-451,
-		0,
-		0,
-		3,
-		-1,
-		439,
-		2,
-		0,
-		2,
-		1,
-		422,
-		2,
-		0,
-		-3,
-		-1,
-		421,
-		2,
-		1,
-		-1,
-		1,
-		-366,
-		2,
-		1,
-		0,
-		1,
-		-351,
-		4,
-		0,
-		0,
-		1,
-		331,
-		2,
-		-1,
-		1,
-		1,
-		315,
-		2,
-		-2,
-		0,
-		-1,
-		302,
-		0,
-		0,
-		1,
-		3,
-		-283,
-		2,
-		1,
-		1,
-		-1,
-		-229,
-		1,
-		1,
-		0,
-		-1,
-		223,
-		1,
-		1,
-		0,
-		1,
-		223,
-		0,
-		1,
-		-2,
-		-1,
-		-220,
-		2,
-		1,
-		-1,
-		-1,
-		-220,
-		1,
-		0,
-		1,
-		1,
-		-185,
-		2,
-		-1,
-		-2,
-		-1,
-		181,
-		0,
-		1,
-		2,
-		1,
-		-177,
-		4,
-		0,
-		-2,
-		-1,
-		176,
-		4,
-		-1,
-		-1,
-		-1,
-		166,
-		1,
-		0,
-		1,
-		-1,
-		-164,
-		4,
-		0,
-		1,
-		-1,
-		132,
-		1,
-		0,
-		-1,
-		-1,
-		-119,
-		4,
-		-1,
-		0,
-		-1,
-		115,
-		2,
-		-2,
-		0,
-		1,
-		107
-	]);
-	function moonCoords(d) {
-		const t = d / 36525;
-		const Lp = 218.3164477 + t * (481267.88123421 + t * (-.0015786 + t * (1 / 538841 - t / 65194e3)));
-		const D = 297.8501921 + t * (445267.1114034 + t * (-.0018819 + t * (1 / 545868 - t / 113065e3)));
-		const M = 357.5291092 + t * (35999.0502909 + t * (-1536e-7 + t / 2449e4));
-		const Mp = 134.9633964 + t * (477198.8675055 + t * (.0087414 + t * (1 / 69699 - t / 14712e3)));
-		const F = 93.272095 + t * (483202.0175233 + t * (-.0036539 + t * (-1 / 3526e3 + t / 86331e4)));
-		const A1 = 119.75 + 131.849 * t;
-		const A2 = 53.09 + 479264.29 * t;
-		const A3 = 313.45 + 481266.484 * t;
-		const E = 1 - t * (.002516 + t * 74e-7);
-		const Dr = rad * D, Mr = rad * M, Mpr = rad * Mp, Fr = rad * F;
-		let sl = 0, sr = 0, sb = 0;
-		for (let i = 0; i < moonLon.length; i += 6) {
-			const m = moonLon[i + 1];
-			const arg = moonLon[i] * Dr + m * Mr + moonLon[i + 2] * Mpr + moonLon[i + 3] * Fr;
-			const f = m === 1 || m === -1 ? E : m === 2 || m === -2 ? E * E : 1;
-			sl += moonLon[i + 4] * f * sin(arg);
-			sr += moonLon[i + 5] * f * cos(arg);
-		}
-		for (let i = 0; i < moonLat.length; i += 5) {
-			const m = moonLat[i + 1];
-			const arg = moonLat[i] * Dr + m * Mr + moonLat[i + 2] * Mpr + moonLat[i + 3] * Fr;
-			const f = m === 1 || m === -1 ? E : m === 2 || m === -2 ? E * E : 1;
-			sb += moonLat[i + 4] * f * sin(arg);
-		}
-		const A1r = rad * A1, Lpr = rad * Lp;
-		sl += 3958 * sin(A1r) + 1962 * sin(Lpr - Fr) + 318 * sin(rad * A2);
-		sb += -2235 * sin(Lpr) + 382 * sin(rad * A3) + 175 * sin(A1r - Fr) + 175 * sin(A1r + Fr) + 127 * sin(Lpr - Mpr) - 115 * sin(Lpr + Mpr);
-		const { dpsi, eps } = nutationObliquity(t);
-		const l = rad * (Lp + sl / 1e6 + dpsi);
-		const b = rad * (sb / 1e6);
-		return {
-			ra: atan(sin(l) * cos(eps) - tan(b) * sin(eps), cos(l)),
-			dec: asin(sin(b) * cos(eps) + cos(b) * sin(eps) * sin(l)),
-			dist: 385000.56 + sr / 1e3,
-			lon: l
-		};
-	}
-	function getMoonPosition(date, lat, lng) {
-		const lw = rad * -lng;
-		const phi = rad * lat;
-		const d = toDays(date);
-		const c = moonCoords(toDaysTT(d));
-		const H = siderealTime(d, lw) - c.ra;
-		const hGeo = altitude(H, phi, c.dec);
-		const h = hGeo - asin(earthRadius / c.dist * cos(hGeo));
-		const pa = atan(sin(H), tan(phi) * cos(c.dec) - sin(c.dec) * cos(H));
-		return {
-			azimuth: azimuth(H, phi, c.dec),
-			altitude: (h + astroRefraction(h)) / rad,
-			distance: c.dist,
-			parallacticAngle: pa / rad
-		};
-	}
-	function getMoonIllumination(date = /* @__PURE__ */ new Date()) {
-		const d = toDaysTT(toDays(date));
-		const s = sunCoords(d);
-		const m = moonCoords(d);
-		const sdist = 149598e3;
-		const phi = acos(sin(s.dec) * sin(m.dec) + cos(s.dec) * cos(m.dec) * cos(s.ra - m.ra));
-		const inc = atan(sdist * sin(phi), m.dist - sdist * cos(phi));
-		const angle = atan(cos(s.dec) * sin(s.ra - m.ra), sin(s.dec) * cos(m.dec) - cos(s.dec) * sin(m.dec) * cos(s.ra - m.ra));
-		const phase = ((m.lon - s.lon) / (2 * PI) % 1 + 1) % 1;
-		const waxing = phase < .5;
-		return {
-			fraction: (1 + cos(inc)) / 2,
-			phase,
-			angle: angle / rad,
-			waxing
-		};
-	}
-	function hoursLater(date, h) {
-		return new Date(date.valueOf() + h * dayMs / 24);
-	}
-	function moonHeight(date, lat, lng) {
-		const p = getMoonPosition(date, lat, lng);
-		return p.altitude + .2725 * asin(earthRadius / p.distance) / rad + .09;
-	}
-	function refineMoonCross(tMs, lat, lng) {
-		for (let i = 0; i < 2; i++) {
-			const h = moonHeight(new Date(tMs), lat, lng);
-			const dh = (moonHeight(new Date(tMs + 3e4), lat, lng) - moonHeight(/* @__PURE__ */ new Date(tMs - 3e4), lat, lng)) / 6e4;
-			tMs -= h / dh;
-		}
-		return tMs;
-	}
-	function moonHourAngle(t, lw) {
-		const d = toDays(t);
-		return siderealTime(d, lw) - moonCoords(toDaysTT(d)).ra;
-	}
-	function moonTransit(t0, lw, H0) {
-		const rate = 2 * PI * .96614 / dayMs;
-		const a = H0 - moonHourAngle(t0, lw);
-		let t = t0 + (a - 2 * PI * floor(a / (2 * PI))) / rate;
-		for (let i = 0; i < 2; i++) t -= wrapPi(moonHourAngle(t, lw) - H0) / rate;
-		return t < t0 + dayMs ? t : void 0;
-	}
-	function getMoonTimes(date, lat, lng, utcOffset) {
-		const t = utcOffset === void 0 ? fromJulian(solarDayTransit(date, rad * -lng) + J2000 - .5) : new Date(civilMidnight(date, utcOffset));
-		let h0 = moonHeight(t, lat, lng);
-		let rise, set, hMax = h0;
-		for (let i = 1; i <= 24; i += 2) {
-			const h1 = moonHeight(hoursLater(t, i), lat, lng);
-			const h2 = moonHeight(hoursLater(t, i + 1), lat, lng);
-			hMax = Math.max(hMax, h1, h2);
-			const a = (h0 + h2) / 2 - h1;
-			const b = (h2 - h0) / 2;
-			const xe = -b / (2 * a);
-			const d = b * b - 4 * a * h1;
-			let roots = 0, x1 = 0, x2 = 0;
-			const ye = (a * xe + b) * xe + h1;
-			if (d >= 0) {
-				const dx = sqrt(d) / (abs(a) * 2);
-				x1 = xe - dx;
-				x2 = xe + dx;
-				if (abs(x1) <= 1) roots++;
-				if (abs(x2) <= 1) roots++;
-				if (x1 < -1) x1 = x2;
-			}
-			if (roots === 1) {
-				if (h0 < 0) rise = i + x1;
-				else set = i + x1;
-			} else if (roots === 2) {
-				rise = i + (ye < 0 ? x2 : x1);
-				set = i + (ye < 0 ? x1 : x2);
-			}
-			if (rise !== void 0 && set !== void 0) break;
-			h0 = h2;
-		}
-		const result = {};
-		if (rise !== void 0) result.rise = new Date(refineMoonCross(hoursLater(t, rise).valueOf(), lat, lng));
-		if (set !== void 0) result.set = new Date(refineMoonCross(hoursLater(t, set).valueOf(), lat, lng));
-		const lw = rad * -lng;
-		const transit = moonTransit(t.valueOf(), lw, 0);
-		const lowerTransit = moonTransit(t.valueOf(), lw, PI);
-		if (transit !== void 0) result.transit = new Date(transit);
-		if (lowerTransit !== void 0) result.lowerTransit = new Date(lowerTransit);
-		if (rise === void 0 && set === void 0) {
-			result.alwaysUp = hMax > 0;
-			result.alwaysDown = hMax <= 0;
-		}
-		return result;
-	}
-	exports.addTime = addTime;
-	exports.getMoonIllumination = getMoonIllumination;
-	exports.getMoonPosition = getMoonPosition;
-	exports.getMoonTimes = getMoonTimes;
-	exports.getPosition = getPosition;
-	exports.getTimes = getTimes;
-	exports.times = times;
-});
-</script>
-<script src="https://cdn.jsdelivr.net/npm/opening_hours@3.16.0/build/opening_hours.js"></script>
-<script>
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff5a5f','#ffb703','#06d6a0','#4cc9f0','#b388ff','#ff8fab'];
-const MAX = 12;               // 轉盤最多幾格
-let all = [], picks = [], wheel, winner, here, spinning = false;
+const MAX = 12; // 轉盤最多顯示幾格
 
-$('radius').oninput = e => $('rv').textContent = e.target.value;
-// [按鈕文字, OSM/Google 類型關鍵字, 店名關鍵字]：很多店沒填 cuisine，所以也比對店名
-const CUISINES = [
-  ['台式中式', /taiwanese|chinese/, /滷肉|魯肉|便當|熱炒|小吃|台菜|川菜|港式/],
-  ['日式', /japanese|sushi|ramen|udon/, /日式|壽司|拉麵|丼|烏龍|居酒屋|咖哩/],
-  ['韓式', /korean/, /韓/],
-  ['麵食', /noodle|ramen|udon|dumpling/, /麵|餃|鍋貼/],
-  ['火鍋', /hot_?pot/, /鍋物|火鍋|涮|麻辣鍋/],
-  ['西式', /italian|pizza|burger|steak|american|french|pasta/, /義大利|披薩|漢堡|牛排|義式|美式/],
-  ['素食', /vegetarian|vegan/, /素食|蔬食/]
+const DEFAULT_CUISINES = [
+  '滷肉飯 小吃', '牛肉麵', '拉麵', '壽司 丼飯',
+  '咖哩飯', '火鍋', '水餃 鍋貼', '便當',
+  '義大利麵', '漢堡 美式', '早午餐', '韓式料理',
+  '泰式料理', '鐵板燒', '素食 蔬食', '咖啡廳 輕食'
 ];
-$('cuisine').innerHTML = CUISINES.map(([n],i) => `<button data-i="${i}">${n}</button>`).join('');
-$('cuisine').onclick = e => {
-  const c = e.target.classList; if (!e.target.dataset.i) return;
-  if (c.contains('on')) c.replace('on','no'); else if (c.contains('no')) c.remove('no'); else c.add('on');
+
+const RANGE_MAP = {
+  1: { text: '步行範圍（約 500 公尺）', zoom: 17 },
+  2: { text: '騎車範圍（約 1～2 公里）', zoom: 15 },
+  3: { text: '大範圍搜尋（約 3 公里以上）', zoom: 14 }
 };
-const matches = (p, i) => CUISINES[i][1].test(p.tags) || CUISINES[i][2].test(p.name);
-function filterList(list){
-  const pick = cls => [...$('cuisine').querySelectorAll('.'+cls)].map(b => +b.dataset.i);
-  const yes = pick('on'), no = pick('no');
-  return list.filter(p =>
-    (!yes.length || yes.some(i => matches(p,i))) && !no.some(i => matches(p,i)) &&
-    p.open !== false);   // 確定休息中的店不抽
+
+let all = [], picks = [], wheel, winner, here = null, spinning = false;
+
+// 讀取與儲存自訂料理
+const loadCustom = () => { try { return JSON.parse(localStorage.customCuisines || '[]'); } catch { return []; } };
+const saveCustom = arr => { try { localStorage.customCuisines = JSON.stringify(arr); } catch {} };
+
+let customList = loadCustom();
+
+function renderChips(activeSet) {
+  const fullList = [...DEFAULT_CUISINES, ...customList];
+  $('cuisine').innerHTML = fullList.map(item => {
+    const label = item.split(' ')[0]; // 按鈕上只顯示簡短名稱
+    const on = activeSet ? activeSet.has(item) : true;
+    return `<button data-v="${item}" class="${on ? 'on' : ''}">${label}</button>`;
+  }).join('');
 }
 
-// true 營業中、false 休息、undefined 不明
-function isOpen(text, pos){
-  if (!text) return;
-  try {
-    const oh = new opening_hours(text, {lat:pos.lat, lon:pos.lng, address:{country_code:'tw'}});
-    return oh.getUnknown() ? undefined : oh.getState();
-  } catch {}
-}
+// 初始化：預設隨機勾選 8 種，避免畫面太雜
+const initSet = new Set(DEFAULT_CUISINES.slice(0, 10));
+renderChips(initSet);
 
-for (const id of ['type']) $(id).onclick = e => { if (e.target.dataset.v) e.target.classList.toggle('on'); };
-const selected = id => [...$(id).querySelectorAll('.on')].map(b => b.dataset.v);
+$('cuisine').onclick = e => {
+  if (e.target.dataset.v) e.target.classList.toggle('on');
+};
+
+$('selAll').onclick = () => $('cuisine').querySelectorAll('button').forEach(b => b.classList.add('on'));
+$('selNone').onclick = () => $('cuisine').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+$('selRand').onclick = () => {
+  const btns = [...$('cuisine').querySelectorAll('button')];
+  btns.forEach(b => b.classList.remove('on'));
+  shuffle(btns).slice(0, 8).forEach(b => b.classList.add('on'));
+};
+
+function addCustomItem() {
+  const val = $('custom').value.trim();
+  if (!val) return;
+  const active = new Set(selected());
+  if (!DEFAULT_CUISINES.includes(val) && !customList.includes(val)) {
+    customList.push(val);
+    saveCustom(customList);
+  }
+  active.add(val);
+  renderChips(active);
+  $('custom').value = '';
+}
+$('addBtn').onclick = addCustomItem;
+$('custom').onkeydown = e => { if (e.key === 'Enter') addCustomItem(); };
+
+$('range').oninput = e => $('rv').textContent = RANGE_MAP[e.target.value].text;
+
+const selected = () => [...$('cuisine').querySelectorAll('.on')].map(b => b.dataset.v);
 const say = t => $('msg').textContent = t;
-const sound = (...a) => { try { zzfx(...a) } catch {} };
-
-function locate(){
-  return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(
-    p => ok({lat:p.coords.latitude, lng:p.coords.longitude}),
-    e => no(Error(e.code === 1 ? '定位權限被拒絕，請到瀏覽器設定開啟' : '定位失敗，請再試一次')),
-    {enableHighAccuracy:true, timeout:10000}));
-}
-
-function meters(a, b){        // Haversine
-  const r = Math.PI/180, x = (b.lat-a.lat)*r, y = (b.lng-a.lng)*r;
-  const h = Math.sin(x/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(y/2)**2;
-  return Math.round(12742000 * Math.asin(Math.sqrt(h)));
-}
-
-async function searchOSM(pos, radius, types){
-  const q = `[out:json][timeout:20];nwr["amenity"~"^(${types.join('|')})$"]["name"](around:${radius},${pos.lat},${pos.lng});out center 500;`;
-  const res = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', body:new URLSearchParams({data:q})});
-  if (!res.ok) throw Error('地圖伺服器忙線中（'+res.status+'），請稍後再試');
-  return (await res.json()).elements.map(e => ({name:e.tags['name:zh']||e.tags.name,
-    lat:e.lat ?? e.center.lat, lng:e.lon ?? e.center.lon,
-    tags:[e.tags.cuisine, e.tags['diet:vegetarian']==='only' && 'vegetarian'].join(' '),
-    open:isOpen(e.tags.opening_hours, pos)}));
-}
-
+const sound = (...a) => { try { zzfx(...a); } catch {} };
 const rand = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-function shuffle(a){ a = [...a]; for (let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function draw(){
+// 背景嘗試取得定位（失敗也不影響使用，Google Maps 會自動抓手機位置）
+function tryLocate() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    p => { here = { lat: p.coords.latitude, lng: p.coords.longitude }; },
+    () => { here = null; },
+    { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+  );
+}
+tryLocate();
+
+function draw() {
   wheel?.remove();
   wheel = new spinWheel.Wheel($('wheel'), {
-    items: picks.map((p,i) => ({label: p.name.length>8 ? p.name.slice(0,7)+'…' : p.name,
-      backgroundColor: COLORS[(i === picks.length-1 && i % COLORS.length === 0) ? 2 : i % COLORS.length]})),
-    isInteractive:false, radius:.97, borderWidth:8, borderColor:'#fff', lineWidth:2, lineColor:'#fff',
-    itemLabelFont:'system-ui, "Noto Sans CJK TC", sans-serif', itemLabelColors:['#1d1b2e'],
-    itemLabelFontSizeMax:28, itemLabelRadius:.93, itemLabelRadiusMax:.25,
-    onCurrentIndexChange: () => { if (spinning) sound(.3,0,900,0,0,.02); },
+    items: picks.map((p, i) => {
+      const shortName = p.split(' ')[0];
+      return {
+        label: shortName.length > 7 ? shortName.slice(0, 6) + '…' : shortName,
+        backgroundColor: COLORS[(i === picks.length - 1 && i % COLORS.length === 0) ? 2 : i % COLORS.length]
+      };
+    }),
+    isInteractive: false, radius: .97, borderWidth: 8, borderColor: '#fff', lineWidth: 2, lineColor: '#fff',
+    itemLabelFont: 'system-ui, "Noto Sans CJK TC", sans-serif', itemLabelColors: ['#1d1b2e'],
+    itemLabelFontSizeMax: 28, itemLabelRadius: .93, itemLabelRadiusMax: .25,
+    onCurrentIndexChange: () => { if (spinning) sound(.3, 0, 900, 0, 0, .02); },
     onRest: finish
   });
-  $('count').textContent = `找到 ${all.length} 家，轉盤上有 ${picks.length} 家`;
+  $('count').textContent = `已選 ${all.length} 種料理，轉盤上有 ${picks.length} 種`;
   $('reshuffle').hidden = all.length <= MAX;
-  $('allsum').textContent = `查看全部 ${all.length} 家（● 表示在轉盤上）`;
-  $('alllist').replaceChildren(...[...all].sort((a,b) => a.dist-b.dist).map(p => {
-    const li = document.createElement('li');
-    li.textContent = `${picks.includes(p) ? '● ' : ''}${p.name}（${p.dist} 公尺）`;
-    return li;
-  }));
 }
 
-function show(list){
-  all = list; picks = shuffle(all).slice(0, MAX);
-  $('setup').hidden = true; $('play').hidden = false; say(''); draw();
-}
-
-function finish(){
+function finish() {
   if (!spinning) return;
-  spinning = false; $('spin').disabled = false;
-  $('name').textContent = winner.name;
-  $('info').textContent = [`直線距離 ${winner.dist} 公尺`, 
-    winner.open === true ? '營業中' : '營業時間不明'].filter(Boolean).join('　·　');
-  // 步行路線，起點用本次定位的位置
-  $('nav').href = `https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${winner.lat},${winner.lng}&travelmode=walking`;
-  $('apple').href = `https://maps.apple.com/?daddr=${winner.lat},${winner.lng}&dirflg=w`;
-  // 用店名在該店座標附近搜尋，確認是不是同一家
-  $('look').href = `https://www.google.com/maps/search/${encodeURIComponent(winner.name)}/@${winner.lat},${winner.lng},18z`;
+  spinning = false;
+  $('spin').disabled = false;
+
+  const displayName = winner.split(' ')[0];
+  const keywords = [winner];
+  if ($('opennow').checked) keywords.push('營業中');
+  if ($('highrate').checked) keywords.push('推薦');
+  const query = keywords.join(' ');
+  const zoom = RANGE_MAP[$('range').value].zoom;
+
+  $('name').textContent = `今天就吃：${displayName}！`;
+  $('info').textContent = `搜尋關鍵字：「${query}」` + (here ? '（已帶入目前座標）' : '（將由 Google Maps 自動定位）');
+
+  // 若有抓到座標就帶入縮放倍率；沒有就直接讓 Google Maps 以當前位置搜尋
+  $('nav').href = here
+    ? `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${here.lat},${here.lng},${zoom}z`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
   $('result').hidden = false;
-  confetti({particleCount:160, spread:80, origin:{y:.5}});
-  sound(1,0,523,.02,.3,.4,1,1.5,0,0,262,.08);
-  navigator.vibrate?.([80,40,160]);
+  confetti({ particleCount: 160, spread: 80, origin: { y: .5 } });
+  sound(1, 0, 523, .02, .3, .4, 1, 1.5, 0, 0, 262, .08);
+  navigator.vibrate?.([80, 40, 160]);
 }
+
+$('go').onclick = () => {
+  try { zzfxX.resume(); } catch {}
+  tryLocate();
+  const list = selected();
+  if (list.length < 2) return say('請至少選擇 2 種料理才能開始轉盤喔！');
+  all = list;
+  picks = shuffle(all).slice(0, MAX);
+  $('setup').hidden = true;
+  $('play').hidden = false;
+  $('result').hidden = true;
+  say('');
+  draw();
+};
 
 $('spin').onclick = () => {
   if (spinning || !picks.length) return;
-  try { zzfxX.resume() } catch {}
-  const i = rand(picks.length); winner = picks[i];
-  spinning = true; $('spin').disabled = true; $('result').hidden = true; say('');
-  wheel.spinToItem(i, 4500, false, 6, 1, t => 1 - (1-t)**4);
+  try { zzfxX.resume(); } catch {}
+  const i = rand(picks.length);
+  winner = picks[i];
+  spinning = true;
+  $('spin').disabled = true;
+  $('result').hidden = true;
+  say('');
+  wheel.spinToItem(i, 4500, false, 6, 1, t => 1 - (1 - t) ** 4);
 };
 
-async function search(demo){
-  try { zzfxX.resume() } catch {}
-  $('go').disabled = true; $('result').hidden = true;
-  try {
-    const radius = +$('radius').value, types = selected('type');
-    if (!types.length) throw Error('至少選一種類型');
-    let pos, list;
-    if (demo) {
-      pos = {lat:25.0478, lng:121.517};
-      list = ['阿明滷肉飯','巷口牛肉麵','小林水餃','森林咖哩','大樹便當','月光拉麵','老王鍋貼','微風早午餐']
-        .map((name,i) => ({name:name+'(範例)', lat:pos.lat+i*.0004, lng:pos.lng+i*.0003, tags:''}));
-      $('credit').textContent = '範例資料，店名皆為虛構';
-    } else {
-      say('定位中…'); pos = await locate();
-      say('搜尋附近餐廳…');
-      list = await searchOSM(pos, radius, types);
-      $('credit').textContent = '資料 © OpenStreetMap contributors';
-    }
-    list = filterList(list).map(p => ({...p, dist:meters(pos,p)})).filter(p => demo || p.dist <= radius);
-    if (!list.length) throw Error('附近沒有符合的店，試著放大半徑或放寬條件');
-    here = pos;
-    show(list);
-  } catch (e) { say(e.message === 'Failed to fetch' ? '網路連線失敗，請再試一次' : e.message); }
-  $('go').disabled = false;
-}
-
-$('go').onclick = () => search(false);
-$('demo').onclick = () => search(true);
 $('close').onclick = () => $('result').hidden = true;
 $('back').onclick = () => { if (spinning) return; $('play').hidden = true; $('setup').hidden = false; $('result').hidden = true; say(''); };
-$('reshuffle').onclick = () => { if (spinning) return; picks = shuffle(all).slice(0,MAX); $('result').hidden = true; draw(); };
+$('reshuffle').onclick = () => { if (spinning) return; picks = shuffle(all).slice(0, MAX); $('result').hidden = true; draw(); };
 $('ban').onclick = () => {
-  all = all.filter(p => p !== winner); picks = picks.filter(p => p !== winner);
-  const spare = shuffle(all.filter(p => !picks.includes(p)))[0]; if (spare) picks.push(spare);
+  all = all.filter(p => p !== winner);
+  picks = picks.filter(p => p !== winner);
+  const spare = shuffle(all.filter(p => !picks.includes(p)))[0];
+  if (spare) picks.push(spare);
   $('result').hidden = true;
-  if (picks.length) draw(); else { $('back').onclick(); say('都被你刪光了，重新搜尋吧'); }
+  if (picks.length >= 2) {
+    draw();
+  } else {
+    $('back').onclick();
+    say('剩下的選項太少了，重新挑選吧！');
+  }
 };
 </script>
 </body>
