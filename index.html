@@ -58,7 +58,7 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
   <div class="card">
     <label>類型</label>
     <div class="chips" id="type">
-      <button data-v="restaurant" class="on">餐廳</button><button data-v="fast_food">速食小吃</button><button data-v="cafe">咖啡廳</button>
+      <button data-v="restaurant" class="on">餐廳</button><button data-v="fast_food" class="on">速食小吃</button><button data-v="cafe">咖啡廳</button>
     </div>
   </div>
   <div class="card">
@@ -88,6 +88,10 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
     <button class="ghost" id="reshuffle">換一批</button>
     <button class="ghost" id="back">改條件</button>
   </div>
+  <details class="card" style="margin-top:12px">
+    <summary id="allsum">全部店家</summary>
+    <ol id="alllist" style="margin:10px 0 0 24px;font-size:14px;line-height:1.9"></ol>
+  </details>
 </section>
 
 <div id="msg" role="status"></div>
@@ -1267,6 +1271,12 @@ function draw(){
   });
   $('count').textContent = `找到 ${all.length} 家，轉盤上有 ${picks.length} 家`;
   $('reshuffle').hidden = all.length <= MAX;
+  $('allsum').textContent = `查看全部 ${all.length} 家（● 表示在轉盤上）`;
+  $('alllist').replaceChildren(...[...all].sort((a,b) => a.dist-b.dist).map(p => {
+    const li = document.createElement('li');
+    li.textContent = `${picks.includes(p) ? '● ' : ''}${p.name}（${p.dist} 公尺）`;
+    return li;
+  }));
 }
 
 function show(list){
