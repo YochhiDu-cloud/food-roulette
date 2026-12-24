@@ -16,16 +16,11 @@ label{display:block;font-size:14px;color:#c9c6e0;margin-bottom:8px}
 .chips button{flex:1;min-width:64px;padding:10px 4px;border:1px solid #4b4770;border-radius:99px;background:none;color:#fff;font-size:14px}
 .chips button.on{background:#ffb703;border-color:#ffb703;color:#1d1b2e;font-weight:700}
 input[type=range]{width:100%;accent-color:#ffb703}
-input[type=text],input[type=password]{width:100%;padding:10px;border-radius:10px;border:1px solid #4b4770;background:#1d1b2e;color:#fff;font-size:16px}
 .main{width:100%;padding:16px;border:0;border-radius:16px;background:#ff5a5f;color:#fff;font-size:18px;font-weight:700}
 .main:disabled{opacity:.5}
 .chips button.no{border-color:#ff5a5f;color:#ff8a8e;text-decoration:line-through}
-.chips button:disabled{opacity:.35}
-.check{display:flex;gap:10px;align-items:center;margin:6px 0;color:#fff}
-.check input{width:20px;height:20px;accent-color:#ffb703}
 .ghost{background:none;border:1px solid #4b4770;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}
 summary{font-size:14px;color:#c9c6e0}
-details p{font-size:12px;color:#a9a5c7;margin:8px 0}
 #msg{text-align:center;font-size:14px;color:#ffd166;min-height:20px;margin:10px 0}
 [hidden]{display:none!important}
 .stage{position:relative;width:100%;aspect-ratio:1;margin:8px 0 14px}
@@ -50,12 +45,6 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
     <input id="radius" type="range" min="100" max="3000" step="100" value="500">
   </div>
   <div class="card">
-    <label>價位（可複選，需 Google 金鑰）</label>
-    <div class="chips" id="price">
-      <button data-v="1" class="on">$</button><button data-v="2" class="on">$$</button><button data-v="3">$$$</button><button data-v="4">$$$$</button>
-    </div>
-  </div>
-  <div class="card">
     <label>類型</label>
     <div class="chips" id="type">
       <button data-v="restaurant" class="on">餐廳</button><button data-v="fast_food" class="on">速食小吃</button><button data-v="cafe">咖啡廳</button>
@@ -65,17 +54,6 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
     <label>料理（點一下＝想吃，兩下＝不要，三下＝取消）</label>
     <div class="chips" id="cuisine"></div>
   </div>
-  <div class="card">
-    <label class="check"><input type="checkbox" id="nochain">排除連鎖店</label>
-    <label class="check"><input type="checkbox" id="opennow" checked>只抽營業中（時間不明的店保留）</label>
-  </div>
-  <details class="card">
-    <summary>進階設定</summary>
-    <p>Google Places API 金鑰：填了才能篩價位、只找營業中。不填則用免費的 OpenStreetMap。金鑰只存在這支手機的瀏覽器。</p>
-    <input id="key" type="password" placeholder="AIza…（選填）" autocomplete="off">
-    <p>定位失敗時，可手動輸入「緯度,經度」</p>
-    <input id="manual" type="text" placeholder="25.0478,121.5170">
-  </details>
   <button class="main" id="go">📍 定位並搜尋</button>
   <div class="row"><button class="ghost" id="demo">用範例資料試玩</button></div>
 </section>
@@ -99,6 +77,7 @@ details p{font-size:12px;color:#a9a5c7;margin:8px 0}
   <h2 id="name"></h2>
   <p id="info"></p>
   <a class="main" id="nav" target="_blank" rel="noopener">🧭 帶我去</a>
+  <div class="row"><a class="ghost" id="apple" target="_blank" rel="noopener">🍎 Apple 地圖</a></div>
   <div class="row"><a class="ghost" id="look" target="_blank" rel="noopener">🔍 用店名查</a><button class="ghost" id="ban">不想吃，移除</button><button class="ghost" id="close">關閉</button></div>
 </div>
 <div id="credit"></div>
@@ -1161,8 +1140,6 @@ const COLORS = ['#ff5a5f','#ffb703','#06d6a0','#4cc9f0','#b388ff','#ff8fab'];
 const MAX = 12;               // 轉盤最多幾格
 let all = [], picks = [], wheel, winner, here, spinning = false;
 
-const store = { get(){ try{return localStorage.gkey||''}catch{return ''} }, set(v){ try{localStorage.gkey=v}catch{} } };
-$('key').value = store.get();
 $('radius').oninput = e => $('rv').textContent = e.target.value;
 // [按鈕文字, OSM/Google 類型關鍵字, 店名關鍵字]：很多店沒填 cuisine，所以也比對店名
 const CUISINES = [
@@ -1174,23 +1151,18 @@ const CUISINES = [
   ['西式', /italian|pizza|burger|steak|american|french|pasta/, /義大利|披薩|漢堡|牛排|義式|美式/],
   ['素食', /vegetarian|vegan/, /素食|蔬食/]
 ];
-const CHAINS = /麥當勞|肯德基|摩斯|必勝客|達美樂|漢堡王|星巴克|路易莎|85度C|八方雲集|四海遊龍|鬍鬚張|三商巧福|爭鮮|藏壽司|壽司郎|丹丹|頂呱呱|SUBWAY/i;
 $('cuisine').innerHTML = CUISINES.map(([n],i) => `<button data-i="${i}">${n}</button>`).join('');
 $('cuisine').onclick = e => {
   const c = e.target.classList; if (!e.target.dataset.i) return;
   if (c.contains('on')) c.replace('on','no'); else if (c.contains('no')) c.remove('no'); else c.add('on');
 };
-const syncPrice = () => $('price').querySelectorAll('button').forEach(b => b.disabled = !$('key').value.trim());
-$('key').addEventListener('input', syncPrice); syncPrice();
-
 const matches = (p, i) => CUISINES[i][1].test(p.tags) || CUISINES[i][2].test(p.name);
 function filterList(list){
   const pick = cls => [...$('cuisine').querySelectorAll('.'+cls)].map(b => +b.dataset.i);
   const yes = pick('on'), no = pick('no');
   return list.filter(p =>
     (!yes.length || yes.some(i => matches(p,i))) && !no.some(i => matches(p,i)) &&
-    !($('nochain').checked && (p.brand || CHAINS.test(p.name))) &&
-    !($('opennow').checked && p.open === false));
+    p.open !== false);   // 確定休息中的店不抽
 }
 
 // true 營業中、false 休息、undefined 不明
@@ -1202,20 +1174,15 @@ function isOpen(text, pos){
   } catch {}
 }
 
-for (const id of ['price','type']) $(id).onclick = e => { if (e.target.dataset.v) e.target.classList.toggle('on'); };
+for (const id of ['type']) $(id).onclick = e => { if (e.target.dataset.v) e.target.classList.toggle('on'); };
 const selected = id => [...$(id).querySelectorAll('.on')].map(b => b.dataset.v);
 const say = t => $('msg').textContent = t;
 const sound = (...a) => { try { zzfx(...a) } catch {} };
 
 function locate(){
-  const m = $('manual').value.trim();
-  if (m) {
-    const [lat,lng] = m.split(/[,，]/).map(Number);
-    return isFinite(lat) && isFinite(lng) ? Promise.resolve({lat,lng}) : Promise.reject(Error('座標格式不對'));
-  }
   return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(
     p => ok({lat:p.coords.latitude, lng:p.coords.longitude}),
-    e => no(Error(e.code === 1 ? '定位權限被拒絕，請到瀏覽器設定開啟' : '定位失敗，請再試一次或手動輸入座標')),
+    e => no(Error(e.code === 1 ? '定位權限被拒絕，請到瀏覽器設定開啟' : '定位失敗，請再試一次')),
     {enableHighAccuracy:true, timeout:10000}));
 }
 
@@ -1225,26 +1192,6 @@ function meters(a, b){        // Haversine
   return Math.round(12742000 * Math.asin(Math.sqrt(h)));
 }
 
-async function searchGoogle(pos, radius, types, key){
-  const map = {restaurant:'restaurant', fast_food:'fast_food_restaurant', cafe:'cafe'};
-  const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
-    method:'POST',
-    headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,
-      'X-Goog-FieldMask':'places.displayName,places.location,places.types,places.priceLevel,places.rating,places.currentOpeningHours.openNow,places.googleMapsUri'},
-    body:JSON.stringify({includedTypes:types.map(t=>map[t]), maxResultCount:20, languageCode:'zh-TW',
-      locationRestriction:{circle:{center:{latitude:pos.lat,longitude:pos.lng},radius}}})
-  });
-  if (!res.ok) throw Error('Google 搜尋失敗（'+res.status+'），請檢查金鑰設定');
-  const LV = {PRICE_LEVEL_INEXPENSIVE:1,PRICE_LEVEL_MODERATE:2,PRICE_LEVEL_EXPENSIVE:3,PRICE_LEVEL_VERY_EXPENSIVE:4};
-  const want = selected('price').map(Number);
-  return ((await res.json()).places || [])
-    // 很多小店沒有價位資料，保留並標示「價位不明」
-    .filter(p => !want.length || !LV[p.priceLevel] || want.includes(LV[p.priceLevel]))
-    .map(p => ({name:p.displayName.text, lat:p.location.latitude, lng:p.location.longitude,
-      tags:(p.types||[]).join(' '), open:p.currentOpeningHours?.openNow,
-      price:LV[p.priceLevel], rating:p.rating, url:p.googleMapsUri}));
-}
-
 async function searchOSM(pos, radius, types){
   const q = `[out:json][timeout:20];nwr["amenity"~"^(${types.join('|')})$"]["name"](around:${radius},${pos.lat},${pos.lng});out center 500;`;
   const res = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', body:new URLSearchParams({data:q})});
@@ -1252,7 +1199,7 @@ async function searchOSM(pos, radius, types){
   return (await res.json()).elements.map(e => ({name:e.tags['name:zh']||e.tags.name,
     lat:e.lat ?? e.center.lat, lng:e.lon ?? e.center.lon,
     tags:[e.tags.cuisine, e.tags['diet:vegetarian']==='only' && 'vegetarian'].join(' '),
-    brand:e.tags.brand, open:isOpen(e.tags.opening_hours, pos)}));
+    open:isOpen(e.tags.opening_hours, pos)}));
 }
 
 const rand = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -1288,13 +1235,13 @@ function finish(){
   if (!spinning) return;
   spinning = false; $('spin').disabled = false;
   $('name').textContent = winner.name;
-  $('info').textContent = [`直線距離 ${winner.dist} 公尺`, winner.price ? '$'.repeat(winner.price) : '價位不明',
-    winner.rating && '★ '+winner.rating,
+  $('info').textContent = [`直線距離 ${winner.dist} 公尺`, 
     winner.open === true ? '營業中' : '營業時間不明'].filter(Boolean).join('　·　');
   // 步行路線，起點用本次定位的位置
   $('nav').href = `https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${winner.lat},${winner.lng}&travelmode=walking`;
+  $('apple').href = `https://maps.apple.com/?daddr=${winner.lat},${winner.lng}&dirflg=w`;
   // 用店名在該店座標附近搜尋，確認是不是同一家
-  $('look').href = winner.url || `https://www.google.com/maps/search/${encodeURIComponent(winner.name)}/@${winner.lat},${winner.lng},18z`;
+  $('look').href = `https://www.google.com/maps/search/${encodeURIComponent(winner.name)}/@${winner.lat},${winner.lng},18z`;
   $('result').hidden = false;
   confetti({particleCount:160, spread:80, origin:{y:.5}});
   sound(1,0,523,.02,.3,.4,1,1.5,0,0,262,.08);
@@ -1313,20 +1260,19 @@ async function search(demo){
   try { zzfxX.resume() } catch {}
   $('go').disabled = true; $('result').hidden = true;
   try {
-    const radius = +$('radius').value, key = $('key').value.trim(), types = selected('type');
+    const radius = +$('radius').value, types = selected('type');
     if (!types.length) throw Error('至少選一種類型');
-    store.set(key);
     let pos, list;
     if (demo) {
       pos = {lat:25.0478, lng:121.517};
       list = ['阿明滷肉飯','巷口牛肉麵','小林水餃','森林咖哩','大樹便當','月光拉麵','老王鍋貼','微風早午餐']
-        .map((name,i) => ({name:name+'(範例)', lat:pos.lat+i*.0004, lng:pos.lng+i*.0003, price:i%2+1, tags:''}));
+        .map((name,i) => ({name:name+'(範例)', lat:pos.lat+i*.0004, lng:pos.lng+i*.0003, tags:''}));
       $('credit').textContent = '範例資料，店名皆為虛構';
     } else {
       say('定位中…'); pos = await locate();
       say('搜尋附近餐廳…');
-      list = key ? await searchGoogle(pos, radius, types, key) : await searchOSM(pos, radius, types);
-      $('credit').textContent = key ? '資料來源：Google Maps' : '資料 © OpenStreetMap contributors（無價位資料）';
+      list = await searchOSM(pos, radius, types);
+      $('credit').textContent = '資料 © OpenStreetMap contributors';
     }
     list = filterList(list).map(p => ({...p, dist:meters(pos,p)})).filter(p => demo || p.dist <= radius);
     if (!list.length) throw Error('附近沒有符合的店，試著放大半徑或放寬條件');
